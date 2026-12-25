@@ -2,9 +2,9 @@
 6502 memory per song, and run per firing on a jennings MPU (docs/semantics.md, Code
 modulators)."""
 
-from jennings.devices.mpu6502 import MPU
-from jennings.memory import NATIVE, NativeMemory
-from jennings.opcodes import ILLEGAL_OPCODES, OPCODES
+from cloudchaymber.isa import ILLEGAL_OPCODES, OPCODES
+from jennings.devices.mpu6502 import MPU, Breakpoints
+from jennings.memory import NativeMemory
 from unitracker_grammar import PAL_HZ, frequency
 from unitracker_grammar.code import LEGAL, NOTES, Imm, Label, Mem, Op, params
 
@@ -69,10 +69,8 @@ def _bytes(value: int, byte: str) -> int:
 
 
 def _mpu(memory: bytearray):
-    """A 6502 over ``memory``: jennings' native core running on the bytearray itself where the
-    core is built, else the pure-Python engine."""
-    if not NATIVE:
-        return MPU(memory, TABLES)
+    """A 6502 over ``memory``: jennings' native core, running on the bytearray itself where
+    it can share it."""
     try:
         return MPU(memory=NativeMemory(memory, share=True))
     except ValueError:
@@ -234,11 +232,12 @@ class Routine:  # pylint: disable=too-few-public-methods
     """A code modulator: ``routine(v, phi, N, n, state)`` runs it on its machine with ``state``
     (a bytearray of its cell's variables, updated in place) and returns its ``v``, 16 bits."""
 
-    __slots__ = ("machine", "name", "start", "end", "dirty")
+    __slots__ = ("machine", "name", "start", "end", "dirty", "stops")
 
     # pylint: disable-next=too-many-arguments,too-many-positional-arguments
     def __init__(self, machine: Machine, name: str, start: int, end: int, dirty: tuple):
         self.machine, self.name, self.start, self.end, self.dirty = machine, name, start, end, dirty
+        self.stops = Breakpoints((EXIT, end))
 
     def __call__(self, v: int, phi: int, note: int, event: int, state: bytearray) -> int:
         machine = self.machine
@@ -247,7 +246,7 @@ class Routine:  # pylint: disable=too-few-public-methods
             (v & 0xFF, v >> 8 & 0xFF, phi & 0xFF, phi >> 8 & 0xFF, note & 0xFF, event & 0xFF)
         )
         try:
-            if getattr(mpu, "native", False) and self._native(mpu, inputs, state):
+            if self._native(mpu, inputs, state):
                 return mem[0] | mem[1] << 8
             self._load(mpu, inputs, state)
             self._run(mem, mpu)
@@ -271,7 +270,7 @@ class Routine:  # pylint: disable=too-few-public-methods
         memory reset to its image, for the stepped engine to say why."""
         self._load(mpu, inputs, state)
         begun = mpu.steps
-        stop = mpu.run_until(max_cycles=MAX_CYCLES, stop_pcs=(EXIT, self.end))
+        stop = mpu.run_until(max_cycles=MAX_CYCLES, breaks=self.stops)
         if stop != "pc" or mpu.pc != EXIT or mpu.sp != 1 or mpu.steps - begun > BUDGET:
             self.machine.memory[:] = self.machine.image
             return False
