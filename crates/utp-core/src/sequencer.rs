@@ -158,10 +158,8 @@ impl Sequencer {
                 if self.end.is_some() {
                     break;
                 }
-                for v in 0..self.voices {
-                    if self.stopped[v] {
-                        due &= !(1 << v);
-                    }
+                for v in (0..self.voices).filter(|&v| self.stopped[v]) {
+                    due &= !(1 << v);
                 }
             }
             for v in (0..self.voices).filter(|&v| due >> v & 1 != 0) {

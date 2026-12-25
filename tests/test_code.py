@@ -3,9 +3,10 @@ modulators)."""
 
 import random
 
+import numpy as np
 import pytest
-from jennings.disassembler import Disassembler
-from jennings.opcodes import OPCODES
+from cloudchaymber.isa import OPCODES
+from dejennings import insn_text
 from unitracker_grammar.code import LEGAL, Imm, Label, Mem, Op
 from unitracker_grammar.code import read as statements
 from unitracker_grammar import frequency
@@ -51,7 +52,7 @@ def _operands(mnemonic: str, mode: str) -> list:
 
 
 @pytest.mark.parametrize("mnemonic, mode", sorted(LEGAL))
-def test_every_legal_op_assembles_to_the_opcode_jennings_disassembles(mnemonic, mode):
+def test_every_legal_op_assembles_to_the_opcode_dejennings_disassembles(mnemonic, mode):
     """Each (mnemonic, mode) is one opcode whose disassembly is the op back: zero page where
     its address is, else absolute (``stx``/``ldx ,y`` and ``sty``/``ldy ,x`` have only one)."""
     for operand, address, text in _operands(mnemonic, mode):
@@ -63,9 +64,9 @@ def test_every_legal_op_assembles_to_the_opcode_jennings_disassembles(mnemonic, 
             assert address == 0x300 and "no absolute form" in str(exc)
             assert (mnemonic, mode) in {("stx", "memory,y"), ("sty", "memory,x")}
             continue
-        size, shown = Disassembler(machine.mpu).instruction_at(r.start)
+        size, shown = insn_text(np.frombuffer(machine.image, np.uint8), r.start)
         if text is None:
-            text = f" ${r.start:04x}"
+            text = f" ${r.start:04X}"
         assert shown == mnemonic.upper() + text
         assert size == r.end - r.start - 1
 
@@ -124,6 +125,7 @@ def test_tables_read_their_entries_bytes_and_zero_past_them():
 
 
 def test_the_budget_is_4096_instructions_the_last_rts_included(monkeypatch):
+    """A firing past :data:`code.BUDGET` instructions is refused, one of exactly that many runs."""
     with pytest.raises(PlayError, match="4096"):
         fire("l:\njmp l\nrts")
     monkeypatch.setattr(code, "BUDGET", 3)
@@ -179,6 +181,7 @@ def test_stack_misuse_and_running_other_code_are_refused(src, match):
     ],
 )
 def test_refusals(src, kwargs, match):
+    """What cannot be assembled or laid out is refused, with the reason."""
     with pytest.raises(PlayError, match=match):
         fire(src, **kwargs)
 
@@ -233,6 +236,7 @@ def test_a_negative_offset_before_a_table_is_refused(src, tables):
 
 
 def test_a_note_table_past_memory_is_refused():
+    """Tables that leave the note table no room are refused."""
     machine = Machine({"T": (0,) * 0x7E01}, {})
     with pytest.raises(PlayError, match="F: the tables and routines overflow memory"):
         routine("lda F.lo\nrts", machine)
@@ -259,7 +263,8 @@ def _random_program(rng) -> str:
 
 
 def _outcome(src: str, native: bool, monkeypatch, args):
-    monkeypatch.setattr(code, "NATIVE", native)
+    if not native:
+        monkeypatch.setattr(code.Routine, "_native", lambda *_: False)
     machine = Machine(T1, {"freq": (("s", 2),)})
     state = bytearray(2)
     try:
