@@ -5,7 +5,7 @@ import random
 
 import numpy as np
 import pytest
-from cloudchaymber.isa import OPCODES
+from deity_informant_6502.isa import OPCODES
 from dejennings import insn_text
 from unitracker_grammar.code import LEGAL, Imm, Label, Mem, Op
 from unitracker_grammar.code import read as statements

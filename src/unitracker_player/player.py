@@ -12,7 +12,7 @@ from unitracker_player.compiler import (
     CELL_OF,
     CONTROL,
     ENVELOPE,
-    EVENT_KEY,
+    row_events,
     FILTER,
     HOLD,
     PULSE,
@@ -468,11 +468,7 @@ class Player:  # pylint: disable=too-many-instance-attributes,too-many-public-me
 
     def _note_row(self, v: int, ops: tuple, c: int):
         """Records the ``row`` and ``row.KEY`` events of a control program row applied at ``c``."""
-        keys = {EVENT_KEY.get(key, key) for key, _ in ops}
-        events = {"row." + key for key in keys}
-        if keys - {"ctrl", "gate"}:
-            events.add("row")
-        for event in events:
+        for event in row_events(ops):
             self._held[v, event].add(c)
 
     # pylint: disable-next=too-many-branches,too-many-arguments,too-many-positional-arguments

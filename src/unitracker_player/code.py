@@ -2,7 +2,7 @@
 6502 memory per song, and run per firing on a jennings MPU (docs/semantics.md, Code
 modulators)."""
 
-from cloudchaymber.isa import ILLEGAL_OPCODES, OPCODES
+from deity_informant_6502.isa import ILLEGAL_OPCODES, OPCODES
 from jennings.devices.mpu6502 import MPU, Breakpoints
 from jennings.memory import NativeMemory
 from unitracker_grammar import PAL_HZ, frequency
@@ -63,7 +63,8 @@ def _encoding(mnemonic: str, mode: str, address: int | None) -> tuple:
     raise PlayError(f"{mnemonic} {mode}: no absolute form for address ${address:04x}")
 
 
-def _bytes(value: int, byte: str) -> int:
+def operand_byte(value: int, byte: str) -> int:
+    """Select the high or low byte of an immediate operand."""
     word = value & 0xFFFF
     return word >> 8 if byte == ">" else word & 0xFF
 
@@ -196,7 +197,9 @@ def _emit(name: str, ops: list, labels: dict, bag: dict, start: int) -> bytearra
             code += labels[s.operand].to_bytes(2, "little")
         elif isinstance(s.operand, Imm):
             value = s.operand.value
-            code.append(_bytes(bag[value] if isinstance(value, str) else value, s.operand.byte))
+            code.append(
+                operand_byte(bag[value] if isinstance(value, str) else value, s.operand.byte)
+            )
         elif address is not None:
             code += address.to_bytes(_SIZE.get(how, 3) - 1, "little")
     return code

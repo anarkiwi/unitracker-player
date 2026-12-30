@@ -12,7 +12,7 @@ from unitracker_player.code import Routine
 from unitracker_player.compiler import (
     CELL_OF,
     ENVELOPE,
-    EVENT_KEY,
+    row_events,
     FILTER,
     REGISTERS,
     SLOT_PHASES,
@@ -209,11 +209,7 @@ class _Export:  # pylint: disable=too-many-instance-attributes
 
     def row_ids(self, ops) -> list:
         """The indexes of the row events a row of ``ops`` notes."""
-        keys = {EVENT_KEY.get(key, key) for key, _ in ops}
-        names = {"row." + k for k in keys}
-        if keys - {"ctrl", "gate"}:
-            names.add("row")
-        return sorted(self.row_names[n] for n in names if n in self.row_names)
+        return sorted(self.row_names[n] for n in row_events(ops) if n in self.row_names)
 
     def add_rows(self, rows, befores=None) -> tuple:
         """``(start, length)`` of ``rows`` of ``(wait, hold, ops)`` added contiguously, their ops

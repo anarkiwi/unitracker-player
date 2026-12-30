@@ -49,6 +49,17 @@ STOPS = (NONE, HOLD, RESET)
 ROW_KEYS = frozenset("ctrl gate note ad sr pw cut res route mode freq run vol env".split())
 EDGES = 0x09
 EVENT_KEY = {"mask": "ctrl", "env": "ctrl", "route_on": "route", "route_off": "route"}
+
+
+def row_events(ops):
+    """Event names recorded by a control program row."""
+    keys = {EVENT_KEY.get(key, key) for key, _ in ops}
+    events = {"row." + key for key in keys}
+    if keys - {"ctrl", "gate"}:
+        events.add("row")
+    return events
+
+
 PRELUDE_TEMPLATES = {
     (sig := signature(key))[0]: (sig[1], Expr(text)) for key, text in PRELUDE.items()
 }
