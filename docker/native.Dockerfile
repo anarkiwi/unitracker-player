@@ -38,4 +38,4 @@ RUN pip install --no-cache-dir --no-deps /wheels/*.whl \
 # Only tests and tools are copied so imports resolve to the installed wheel.
 COPY tests tests
 COPY tools tools
-CMD ["pytest", "tests", "-n", "auto", "-q", "--cov=unitracker_player", "--cov-fail-under=85"]
+CMD ["pytest", "tests", "-n", "auto", "--dist=worksteal", "-q", "--cov=unitracker_player", "--cov-fail-under=85"]

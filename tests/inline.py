@@ -10,6 +10,8 @@ from unitracker_grammar import code as C
 from unitracker_grammar.document import printed, read
 from unitracker_grammar import expr as E
 
+from unitracker_player.code import operand_byte
+
 DEFINED = {"INS", "CTRL", "PW", "FILTER", "RESTART", "PHRASE"}
 SECTIONS = {f"def_{k}" for k in ("mod", "restart", "ins", "ctrl", "pw", "filter", "phrase")}
 RUNS = {"row_run", "cmd_run"}
@@ -64,6 +66,7 @@ class _Inliner:
         return "".join(out) + self.text[at:end]
 
     def body(self, name: str, stack: tuple) -> str:
+        """Expand a named definition and reject cyclic references."""
         if name in stack:
             raise ValueError(f"{name} refers to itself")
         return self.expand(*_span(self.defs[name]), (*stack, name))
@@ -92,7 +95,7 @@ class _Inliner:
             return f"'{E.printed(E.bind(E.Nodes().transform(body), bag))}'"
         statements = tuple(
             (
-                s._replace(operand=C.Imm(_byte(bag[s.operand.value], s.operand.byte)))
+                s._replace(operand=C.Imm(operand_byte(bag[s.operand.value], s.operand.byte)))
                 if isinstance(s, C.Op)
                 and isinstance(s.operand, C.Imm)
                 and isinstance(s.operand.value, str)
@@ -114,11 +117,6 @@ class _Inliner:
             if row.children[0].data == "def_phrase":
                 out.append((row.meta.start_pos, _span(row.children[-1])[0], " - play:"))
         return out
-
-
-def _byte(value: int, byte: str) -> int:
-    word = value & 0xFFFF
-    return word >> 8 if byte == ">" else word & 0xFF
 
 
 def inlined(text: str) -> str:

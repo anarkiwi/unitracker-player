@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "unitracker-player"
-version = "0.32.0"
+version = "0.33.0"
 description = "Plays canonical unitracker documents to SID register state per tick, and builds them into standalone .sid files"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -12,9 +12,9 @@ license = { file = "LICENSE" }
 authors = [{ name = "Josh Bailey" }]
 classifiers = ["Operating System :: POSIX :: Linux", "Programming Language :: Python :: 3"]
 dependencies = [
-  "unitracker-grammar>=0.23.0",
-  "cloudchaymber>=0.14.0",
-  "jennings>=0.58.0",
+  "unitracker-grammar>=0.24.0",
+  "deity-informant-6502>=0.2.0,<0.3",
+  "jennings>=0.59.0",
   "lark>=1.2",
   "numpy>=1.26",
   "tqdm>=4.66",
@@ -22,13 +22,14 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+  "pysayme>=0.17",
   "black>=24",
-  "dejennings>=0.12.0",
+  "dejennings>=0.15.0",
   "pylint>=3",
   "pytest>=7",
   "pytest-cov>=4",
   "pytest-xdist>=3",
-  "pysidtracker>=0.30.0",
+  "pysidtracker>=0.81.0",
   "zstandard>=0.21",
 ]
 
