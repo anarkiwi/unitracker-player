@@ -6,6 +6,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from pypsid import write_psid
 from unitracker_grammar import NTSC_HZ, PAL_HZ
 
 from unitracker_player import mos, streams
@@ -184,13 +185,23 @@ def psid(image: bytes, meta: dict, clock_hz: int, load: int = LOAD) -> bytes:
     interrupt that plays it (play address 0)."""
     clock = {PAL_HZ: 1, NTSC_HZ: 2}.get(clock_hz, 0)
 
-    def text(key: str) -> bytes:
-        return str(meta.get(key, "")).encode("latin-1", "replace")[:32].ljust(32, b"\0")
-
-    head = struct.pack(">4sHHHHHHHI", b"PSID", 2, 0x7C, load, load, 0, 1, 1, 0)
-    head += text("title") + text("author") + text("released")
-    head += struct.pack(">HBBH", clock << 2, 0, 0, 0)
-    return head + image
+    struct.pack(">H", load)  # write_psid masks an address that does not fit
+    name, author, released = (
+        str(meta.get(key, ""))[:32] for key in ("title", "author", "released")
+    )
+    # At load address 0 write_psid needs the image to hold a load word: give the header one.
+    word = bytes(2)
+    head = write_psid(
+        load=load,
+        init=load,
+        play=0,
+        image=word,
+        name=name,
+        author=author,
+        released=released,
+        flags=clock << 2,
+    )
+    return head[: -len(word)] + image
 
 
 def build(text: str, ticks: int | None = None, load: int = LOAD, progress: bool = False) -> bytes:

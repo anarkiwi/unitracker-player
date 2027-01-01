@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "unitracker-player"
-version = "0.33.0"
+version = "0.33.1"
 description = "Plays canonical unitracker documents to SID register state per tick, and builds them into standalone .sid files"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -17,6 +17,7 @@ dependencies = [
   "jennings>=0.59.0",
   "lark>=1.2",
   "numpy>=1.26",
+  "pypsid>=0.1.1",
   "tqdm>=4.66",
 ]
 

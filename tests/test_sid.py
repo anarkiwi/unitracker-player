@@ -1,6 +1,8 @@
 """The playroutine plays a rendered song's frames on the 6502, inside a frame's cycles, and the
 .sid plays them on the sidtrace oracle."""
 
+# pylint: disable=missing-function-docstring
+
 import struct
 
 import numpy as np
@@ -82,6 +84,23 @@ def test_the_psid_header():
     assert data[22:24] == b"T\0" and data[54:86] == b"A" * 32
     assert struct.unpack(">H", data[118:120])[0] == 2 << 2
     assert len(data) == 0x7C + 1 and data[-1] == 0xEA
+
+
+def test_a_text_outside_latin_1_is_cut_and_replaced():
+    data = sid.psid(b"\xea", {"title": "\u20ac\xe9" * 20}, 985248)
+    assert data[22:54] == b"?\xe9" * 16 and data[54:118] == bytes(64)
+
+
+@pytest.mark.parametrize("image", [b"", b"\xea", b"\xea\x60"])
+def test_an_image_at_address_0_follows_the_header(image):
+    data = sid.psid(image, {}, 985248, 0)
+    assert data[8:14] == bytes(6) and data[0x7C:] == image
+
+
+@pytest.mark.parametrize("load", [-1, 0x10000])
+def test_a_load_address_outside_memory_is_refused(load):
+    with pytest.raises(struct.error):
+        sid.psid(b"\xea", {}, 985248, load)
 
 
 @pytest.mark.usefixtures("toolchain")
